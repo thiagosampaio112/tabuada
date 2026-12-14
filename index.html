@@ -70,6 +70,19 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="pwModal">
+    <form class="reward-card" id="pwForm" autocomplete="off">
+      <span class="reward-icon" style="font-size:3rem">🔒</span>
+      <div class="reward-title" id="pwTitle">Área do pai/professor</div>
+      <div class="reward-desc" id="pwDesc"></div>
+      <input type="password" id="pwInput" class="pw-input" placeholder="Senha" autocomplete="new-password" />
+      <input type="password" id="pwInput2" class="pw-input hidden" placeholder="Repita a senha" autocomplete="new-password" />
+      <div class="pw-msg" id="pwMsg"></div>
+      <button type="submit" class="claim-btn" id="pwOk">OK</button>
+      <button type="button" class="pw-cancel" id="pwCancel">Cancelar</button>
+    </form>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

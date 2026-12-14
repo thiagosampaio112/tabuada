@@ -1,5 +1,5 @@
 // Service worker: cache-first para funcionar offline. Aumente VERSION a cada publicação.
-const VERSION = "tabuada-v1";
+const VERSION = "tabuada-v2";
 const ARQUIVOS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 

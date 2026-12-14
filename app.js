@@ -211,7 +211,7 @@ function atualizarResposta() {
 function animar(el, cls) { el.classList.remove("wrong", "right"); void el.offsetWidth; el.classList.add(cls); }
 
 function tecla(k) {
-  if ($("rewardModal").classList.contains("show") || state.mode !== "quiz") return;
+  if ($("rewardModal").classList.contains("show") || $("pwModal").classList.contains("show") || state.mode !== "quiz") return;
   if (k === "del") { input = input.slice(0, -1); sfxKey(); atualizarResposta(); return; }
   if (k === "ok") { responder(); return; }
   if (input.length >= 3) return;
@@ -245,6 +245,7 @@ $("keypad").addEventListener("click", e => {
   if (b) tecla(b.dataset.k);
 });
 addEventListener("keydown", e => {
+  if ($("pwModal").classList.contains("show")) return;
   if (e.key >= "0" && e.key <= "9") tecla(e.key);
   else if (e.key === "Backspace") tecla("del");
   else if (e.key === "Enter") tecla("ok");
@@ -314,7 +315,55 @@ $("btnSound").onclick = () => {
 };
 $("btnGuide").onclick = () => { state.guide = !state.guide; save(); render(); };
 $("btnSquares").onclick = () => { state.onlySquares = !state.onlySquares; save(); proximaMissao(); };
-$("btnSkip").onclick = () => { state.streak = 0; save(); proximaMissao("Nova missão sorteada!"); };
+/* Senha de pai/professor para pular (guardada à parte, não é apagada no reset) */
+const PW_KEY = "tabuadaSenhaPular";
+async function hashSenha(s) {
+  const txt = "tabuada::" + s;
+  if (crypto.subtle) {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  let h = 5381; for (const ch of txt) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  return "d" + h;
+}
+function pedirSenha() {            // resolve true se liberado, false se cancelado
+  return new Promise(resolve => {
+    const guardada = localStorage.getItem(PW_KEY);
+    const criar = !guardada;
+    const [i1, i2, msg] = [$("pwInput"), $("pwInput2"), $("pwMsg")];
+    $("pwTitle").textContent = criar ? "Crie a senha do pular" : "Senha do pai/professor";
+    $("pwDesc").textContent = criar
+      ? "Só quem souber esta senha poderá liberar o botão Pular. Pode ser qualquer senha."
+      : "Peça ao pai ou professor para liberar o pulo.";
+    i2.classList.toggle("hidden", !criar);
+    i1.value = i2.value = ""; msg.textContent = "";
+    $("pwModal").classList.add("show");
+    setTimeout(() => i1.focus(), 50);
+    const fechar = ok => {
+      $("pwModal").classList.remove("show");
+      $("pwForm").onsubmit = $("pwCancel").onclick = null;
+      resolve(ok);
+    };
+    $("pwCancel").onclick = () => fechar(false);
+    $("pwForm").onsubmit = async e => {
+      e.preventDefault();
+      if (!i1.value) { msg.textContent = "Digite a senha."; return; }
+      if (criar) {
+        if (i1.value !== i2.value) { msg.textContent = "As senhas não são iguais."; return; }
+        localStorage.setItem(PW_KEY, await hashSenha(i1.value));
+        fechar(true);
+      } else if (await hashSenha(i1.value) === guardada) {
+        fechar(true);
+      } else {
+        sfxWrong(); msg.textContent = "Senha errada."; i1.value = "";
+      }
+    };
+  });
+}
+$("btnSkip").onclick = async () => {
+  if (!(await pedirSenha())) return;
+  state.streak = 0; save(); proximaMissao("Pulou! Nova missão sorteada.");
+};
 $("btnReset").onclick = () => {
   if (!confirm("Apagar todas as estrelas e conquistas e começar de novo?")) return;
   const modo = state.mode;

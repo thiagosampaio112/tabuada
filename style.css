@@ -366,3 +366,9 @@ body { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10p
 
 /* Troféus: tela pequena */
 .shelf { scrollbar-width: none; }
+
+/* ---- Senha do pular ---- */
+.pw-input { width: 100%; font-size: 1.2rem; padding: 12px; margin-bottom: 8px; border: 3px solid #cbd5e1; border-radius: 14px; text-align: center; }
+.pw-input:focus { outline: none; border-color: #4f46e5; }
+.pw-msg { min-height: 20px; margin-bottom: 8px; font-size: 0.85rem; font-weight: 800; color: #b91c1c; }
+.pw-cancel { margin-top: 10px; background: none; border: none; color: #64748b; font-weight: 800; font-size: 0.95rem; cursor: pointer; padding: 8px; }
