@@ -6,6 +6,10 @@
   <title>Tabuada Super Star</title>
   <meta name="theme-color" content="#1e1b4b" />
   <meta name="description" content="Jogo para aprender a tabuada com matriz e quiz" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Tabuada Super Star ⭐" />
+  <meta property="og:description" content="Joguinho gratuito para aprender a tabuada. Sem anúncios e funciona sem internet." />
+  <meta property="og:image" content="https://thiagosampaio112.github.io/tabuada/icons/icon-512.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -17,6 +21,7 @@
 </head>
 <body>
   <div class="app">
+    <button class="install-btn hidden" id="btnInstall">📲 Instalar o joguinho</button>
     <div class="top-bar">
       <div class="pill stars">⭐ <span id="starsVal">0</span></div>
       <div class="pill combo" id="comboPill">🔥 <span id="comboVal">0x</span></div>
@@ -67,6 +72,15 @@
       <div class="reward-title" id="rewardTitle">Novo Troféu!</div>
       <div class="reward-desc" id="rewardDesc"></div>
       <button class="claim-btn" id="btnClaim">RESGATAR RECOMPENSA!</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="installModal">
+    <div class="reward-card">
+      <span class="reward-icon" style="font-size:3rem">📲</span>
+      <div class="reward-title">Como instalar</div>
+      <ol class="install-steps" id="installSteps"></ol>
+      <button class="claim-btn" id="btnInstallOk">ENTENDI!</button>
     </div>
   </div>
 

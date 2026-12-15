@@ -73,7 +73,7 @@ const TROPHIES = [
 const KEY = "tabuadaSuperStar";
 const novoEstado = () => ({
   stars: 0, streak: 0, done: [], unlocked: [], squaresDone: 0, completedRows: 0,
-  guide: true, onlySquares: false, mode: "matrix"
+  guide: true, onlySquares: false, mode: "matrix", target: null, pendente: null
 });
 function carregar() {
   try { return Object.assign(novoEstado(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); }
@@ -161,11 +161,21 @@ function proximaMissao(msg) {
   do { novo = cand[Math.floor(Math.random() * cand.length)]; }
   while (cand.length > 1 && novo.r === target.r && novo.c === target.c);
   target = novo;
+  state.target = target;   // fechar e reabrir o jogo não troca a conta
+  save();
   $("answerBox").classList.remove("wrong", "right");
   input = "";
   erros = 0;
   render();
   $("questHint").textContent = msg || dicaPadrao();
+}
+function retomar(t) {
+  target = state.target = t;
+  input = "";
+  erros = 0;
+  save();
+  render();
+  $("questHint").textContent = dicaPadrao();
 }
 const dicaPadrao = () => state.mode === "quiz"
   ? "Digite o resultado e toque em ✔"
@@ -245,7 +255,7 @@ $("keypad").addEventListener("click", e => {
   if (b) tecla(b.dataset.k);
 });
 addEventListener("keydown", e => {
-  if ($("pwModal").classList.contains("show")) return;
+  if (document.querySelector("#pwModal.show, #installModal.show")) return;
   if (e.key >= "0" && e.key <= "9") tecla(e.key);
   else if (e.key === "Backspace") tecla("del");
   else if (e.key === "Enter") tecla("ok");
@@ -314,7 +324,14 @@ $("btnSound").onclick = () => {
   if (soundOn) playTone(660, "triangle", 0.12);
 };
 $("btnGuide").onclick = () => { state.guide = !state.guide; save(); render(); };
-$("btnSquares").onclick = () => { state.onlySquares = !state.onlySquares; save(); proximaMissao(); };
+$("btnSquares").onclick = () => {
+  // ligar e desligar o filtro não serve para pular: cada lado guarda a sua conta
+  const voltar = state.pendente;
+  state.pendente = target;
+  state.onlySquares = !state.onlySquares;
+  if (voltar && !state.done.includes(`${voltar.r}x${voltar.c}`)) retomar(voltar);
+  else proximaMissao();
+};
 /* Senha de pai/professor para pular (guardada à parte, não é apagada no reset) */
 const PW_KEY = "tabuadaSenhaPular";
 async function hashSenha(s) {
@@ -372,9 +389,54 @@ $("btnReset").onclick = () => {
   proximaMissao("Novo jogo iniciado!");
 };
 
-/* ===== INÍCIO + PWA ===== */
+/* ===== INÍCIO ===== */
 montarTabela();
-proximaMissao();
+if (state.target) retomar(state.target); else proximaMissao();
+
+/* ===== INSTALAÇÃO ===== */
+const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ehAndroid = /Android/.test(navigator.userAgent);
+let convite = null;        // convite de instalação do Chrome/Edge/Samsung
+
+addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  convite = e;
+  if (!instalado) $("btnInstall").classList.remove("hidden");
+});
+addEventListener("appinstalled", () => $("btnInstall").classList.add("hidden"));
+if (!instalado && (ehIOS || ehAndroid)) $("btnInstall").classList.remove("hidden");
+
+$("btnInstall").onclick = async () => {
+  if (convite) {
+    const c = convite;
+    convite = null;        // cada convite só pode ser usado uma vez
+    await c.prompt();
+    return;
+  }
+  const passos = ehIOS
+    ? ["Abra este link no <b>Safari</b>.", "Toque em <b>Compartilhar</b> (quadrado com seta para cima).", "Escolha <b>Adicionar à Tela de Início</b>."]
+    : ["Abra este link no <b>Chrome</b>.", "Toque nos <b>três pontinhos</b> ⋮ no alto da tela.", "Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>."];
+  $("installSteps").innerHTML = passos.map(p => `<li>${p}</li>`).join("");
+  $("installModal").classList.add("show");
+};
+$("btnInstallOk").onclick = () => $("installModal").classList.remove("show");
+if (instalado) navigator.storage?.persist?.().catch(() => {});  // pede para o celular não apagar o progresso
+
+/* ===== ATUALIZAÇÃO AUTOMÁTICA ===== */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  const jaTinhaVersao = !!navigator.serviceWorker.controller;
+  let mexeu = false, novaVersao = false;
+  addEventListener("pointerdown", () => { mexeu = true; }, { once: true });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!jaTinhaVersao) return;            // primeira visita: já está na versão certa
+    if (!mexeu || document.hidden) location.reload();
+    else novaVersao = true;                // não interrompe a criança no meio da conta
+  });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    document.addEventListener("visibilitychange", () => {
+      if (novaVersao) { location.reload(); return; }
+      if (!document.hidden) reg.update().catch(() => {});
+    });
+  }).catch(() => {});
 }
